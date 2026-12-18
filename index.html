@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>АСТРО — виртуальный телескоп</title>
+    <meta
+      name="description"
+      content="Интерактивная обсерватория и виртуальный телескоп: соберите инструмент, настройте оптику и посмотрите на Луну, планеты, туманности и галактики через физически рассчитанный окуляр."
+    />
+    <meta property="og:title" content="АСТРО — виртуальный телескоп" />
+    <meta
+      property="og:description"
+      content="Соберите телескоп, подберите окуляр, Барлоу и фильтр, выставьте сиинг и засветку — и наблюдайте ночное небо через честную оптику."
+    />
+    <meta property="og:type" content="website" />
+    <meta name="theme-color" content="#05070c" />
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+  </head>
+  <body>
+    <div id="app" data-view="bench">
+      <canvas id="scene" aria-label="Обсерватория: телескоп под звёздным небом"></canvas>
+      <canvas id="eyepiece" aria-label="Вид в окуляр телескопа"></canvas>
+      <div id="bench-labels" class="bench-labels"></div>
+      <div class="screen-vignette" aria-hidden="true"></div>
+
+      <!-- HUD inside the eyepiece view -->
+      <div id="eye-hud" class="eye-hud" aria-hidden="true">
+        <div class="hud-top">
+          <div class="hud-object">
+            <span id="hud-object-type">планета</span>
+            <b id="hud-object-name">Луна</b>
+          </div>
+          <div class="hud-alt" id="hud-alt">высота 45°</div>
+        </div>
+        <div class="hud-bottom">
+          <div class="scale-bar" id="scale-bar">
+            <i id="scale-line"></i>
+            <span id="scale-label">5′</span>
+          </div>
+          <div class="hud-zoom">
+            <b id="hud-mag">54×</b>
+            <span id="hud-fov">поле 1.16° · зрачок 2.8 мм</span>
+          </div>
+        </div>
+        <div id="hint-strip" class="hint-strip"></div>
+        <div id="eye-below" class="eye-below" hidden>
+          <b>Объект под горизонтом</b>
+          <span>Сдвиньте ползунок времени наблюдения — и он поднимется над горизонтом</span>
+        </div>
+        <div id="eye-paused" class="eye-paused" hidden>пауза · Space</div>
+      </div>
+
+      <header class="topbar">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true"><span></span></div>
+          <div class="brand-text">
+            <h1>АСТРО</h1>
+            <p>виртуальный телескоп</p>
+          </div>
+        </div>
+
+        <nav class="viewswitch" aria-label="Вид">
+          <button id="tab-bench" class="is-active" type="button">Обсерватория</button>
+          <button id="tab-eye" type="button">Окуляр</button>
+        </nav>
+
+        <div class="top-actions">
+          <span class="live"><i id="live-dot"></i><span id="live-text">НЕБО ЯСНОЕ</span></span>
+          <button id="btn-atlas" class="icon-btn atlas-btn" type="button" title="Атлас неба, задания и дневник">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" /><path d="M12 3.5v3M12 17.5v3M3.5 12h3M17.5 12h3" /><circle cx="12" cy="12" r="2" /></svg>
+            <span>Атлас</span>
+            <em id="atlas-count">0/12</em>
+          </button>
+          <button id="btn-journal" class="icon-btn" type="button" title="Сохранить наблюдение в дневник (J)">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v16H5z" /><path d="M8 4v16M11 9h5M11 13h4" /></svg>
+            <span>В дневник</span>
+            <em id="journal-count">0</em>
+          </button>
+          <button id="btn-photo" class="icon-btn" type="button" title="Сохранить снимок (PNG)">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7.5" /><circle cx="12" cy="12" r="3" /><path d="M12 2v3M12 19v3M2 12h3M19 12h3" /></svg>
+            <span>Снимок</span>
+          </button>
+        </div>
+      </header>
+
+      <aside class="panel panel-left" id="panel-left">
+        <section class="block">
+          <div class="block-head">
+            <span class="num">01</span>
+            <h2>Телескоп</h2>
+            <em id="tel-kind">рефлектор Ньютона</em>
+          </div>
+          <div class="scopes" id="scopes"></div>
+          <div class="spec-row">
+            <span>апертура <b id="tel-aperture">150 мм</b></span>
+            <span>фокус <b id="tel-focal">750 мм</b></span>
+            <span>f/<b id="tel-fratio">5.0</b></span>
+          </div>
+        </section>
+
+        <section class="block">
+          <div class="block-head">
+            <span class="num">02</span>
+            <h2>Окуляр</h2>
+            <em id="ep-series">Плёссл · 52°</em>
+          </div>
+          <div class="eyepieces" id="eyepieces"></div>
+          <button id="btn-barlow" class="toggle-btn" type="button" aria-pressed="false">
+            <i></i><span>Линза Барлоу 2×</span><em id="barlow-state">выкл</em>
+          </button>
+          <div class="spec-row">
+            <span>увеличение <b id="eye-mag">54×</b></span>
+            <span>поле <b id="eye-fov">1.16°</b></span>
+            <span>зрачок <b id="eye-pupil">2.8 мм</b></span>
+          </div>
+        </section>
+
+        <section class="block">
+          <div class="block-head">
+            <span class="num">03</span>
+            <h2>Фокус</h2>
+            <em id="focus-state">резко</em>
+          </div>
+          <label class="slider">
+            <span>Расфокусировка</span>
+            <output id="focus-out">0%</output>
+            <input id="focus" type="range" min="-1" max="1" step="0.01" value="0" aria-label="Расфокусировка" />
+          </label>
+          <button id="btn-focus" class="link-btn" type="button">автофокус <kbd>A</kbd></button>
+        </section>
+
+        <section class="block">
+          <div class="block-head">
+            <span class="num">04</span>
+            <h2>Объект</h2>
+            <em id="target-kind">спутник Земли</em>
+          </div>
+          <div class="targets" id="targets"></div>
+        </section>
+
+        <section class="block">
+          <div class="block-head">
+            <span class="num">05</span>
+            <h2>Небо и среда</h2>
+            <em id="sky-summary">Bortle 4</em>
+          </div>
+          <label class="slider">
+            <span>Время наблюдения</span>
+            <output id="time-out">22:00</output>
+            <input id="time" type="range" min="16" max="30" step="0.25" value="22" aria-label="Время наблюдения" />
+          </label>
+          <label class="slider">
+            <span>Сиинг (FWHM у зенита)</span>
+            <output id="seeing-out">2.2″</output>
+            <input id="seeing" type="range" min="0.8" max="5" step="0.1" value="2.2" aria-label="Сиинг" />
+          </label>
+          <label class="slider">
+            <span>Засветка</span>
+            <output id="bortle-out">Bortle 4</output>
+            <input id="bortle" type="range" min="1" max="9" step="1" value="4" aria-label="Класс засветки Бортля" />
+          </label>
+          <p class="sample-note" id="bortle-note">пригород: Млечный Путь ещё виден, туманности доступны</p>
+        </section>
+
+        <section class="block">
+          <div class="block-head">
+            <span class="num">06</span>
+            <h2>Фильтр</h2>
+            <em id="filter-hint">колесо фильтров</em>
+          </div>
+          <div class="filters" id="filters"></div>
+        </section>
+      </aside>
+
+      <aside class="panel panel-right" id="panel-right">
+        <section class="object-card">
+          <div class="obj-kicker">
+            <span id="obj-type">планета</span>
+            <em id="obj-constellation">Орион</em>
+          </div>
+          <h2 id="obj-name">Луна</h2>
+          <p class="obj-latin" id="obj-latin">Luna</p>
+          <p class="obj-desc" id="obj-desc"></p>
+          <div class="obj-facts">
+            <span>размер <b id="obj-size">31′</b></span>
+            <span>высота <b id="obj-alt">45°</b></span>
+            <span>атлас <b id="obj-status">не открыт</b></span>
+          </div>
+          <p class="obj-hint" id="obj-hint"></p>
+        </section>
+
+        <section class="metrics">
+          <h3>Оптика сейчас</h3>
+          <div class="metric-grid">
+            <div><span>Увеличение</span><b id="m-mag">54×</b></div>
+            <div><span>Поле зрения</span><b id="m-fov">1.16°</b></div>
+            <div><span>Выходной зрачок</span><b id="m-pupil">2.8 мм</b></div>
+            <div><span>Предел 2D</span><b id="m-maxmag">300×</b></div>
+            <div><span>Проницающая зв. вел.</span><b id="m-limit">11.4ᵐ</b></div>
+            <div><span>Разрешение (Доуэс)</span><b id="m-res">0.77″</b></div>
+            <div><span>Яркость по площади</span><b id="m-bright">13%</b></div>
+            <div><span>Сиинг в поле</span><b id="m-seeing">2.4″</b></div>
+            <div><span>Прозрачность</span><b id="m-trans">0.97</b></div>
+            <div><span>Непрозрачность/потери</span><b id="m-thru">81%</b></div>
+          </div>
+        </section>
+
+        <section class="hints" id="hints"></section>
+      </aside>
+
+      <div id="bench-tip" class="bench-tip">
+        Потяните мышью — облёт телескопа · колесо — приблизить · клик по окуляру откроет вид внутрь
+      </div>
+
+      <div id="toast-stack" class="toast-stack" aria-live="polite"></div>
+
+      <div id="modal" class="modal" hidden>
+        <div class="modal-backdrop" data-close="modal"></div>
+        <div class="modal-card" role="dialog" aria-modal="true" aria-label="Атлас, задания и дневник">
+          <header class="modal-head">
+            <div class="modal-tabs" role="tablist">
+              <button type="button" data-tab="atlas" class="is-active">Атлас</button>
+              <button type="button" data-tab="tasks">Задания <em id="tasks-count">0/12</em></button>
+              <button type="button" data-tab="journal">Дневник <em id="journal-count-2">0</em></button>
+            </div>
+            <button id="modal-close" class="icon-btn square" type="button" aria-label="Закрыть">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+            </button>
+          </header>
+          <div class="modal-body">
+            <div id="tab-atlas" class="tab-pane is-active" data-pane="atlas">
+              <div id="atlas-grid" class="atlas-grid"></div>
+            </div>
+            <div id="tab-tasks" class="tab-pane" data-pane="tasks">
+              <div id="tasks-list" class="tasks-list"></div>
+            </div>
+            <div id="tab-journal" class="tab-pane" data-pane="journal">
+              <div id="journal-list" class="journal-list"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

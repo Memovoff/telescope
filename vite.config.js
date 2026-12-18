@@ -1,0 +1,18 @@
+import { defineConfig } from 'vite';
+
+export default defineConfig({
+  base: './',
+  server: {
+    host: '127.0.0.1',
+    port: 5180,
+    strictPort: true,
+  },
+  preview: {
+    host: '127.0.0.1',
+    port: 5180,
+    strictPort: true,
+  },
+  test: {
+    exclude: ['tests/e2e/**', 'node_modules/**', 'dist/**'],
+  },
+});
