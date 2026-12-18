@@ -188,9 +188,11 @@ test('opens the atlas, browses tasks and jumps to an object', async ({ page }) =
 
 test('unlocks an atlas card by dwelling in the eyepiece', async ({ page }) => {
   await boot(page, { fresh: true });
-  await openEye(page);
+  // Set up the instrument while still in the observatory so the default Moon
+  // does not have time to unlock during the first 1.2 s in the eyepiece.
   await pick(page, { target: 'jupiter', ep: '6', barlow: true, filter: 'none' });
   await expect(page.locator('#eye-mag')).toHaveText('250×');
+  await openEye(page);
 
   // holding the view for ~1.2 s opens the card and completes the tasks
   await expect
